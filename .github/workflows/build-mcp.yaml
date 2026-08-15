@@ -1,0 +1,32 @@
+# Example GitHub Actions workflow
+name: Build and Deploy MCP Server
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ToolHive
+        uses: StacklokLabs/toolhive-actions/install@v0
+        with:
+          version: latest
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build MCP server
+        run: |
+          thv build --tag ghcr.io/${{ github.repository }}/mcp-servers:${{ github.ref_name }} \
+            uvx://bambuddy-mcp@${{ github.ref_name }}
+
+      - name: Push to registry
+        run: |
+          docker push ghcr.io/${{ github.repository }}/mcp-servers:${{ github.ref_name }}
